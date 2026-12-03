@@ -13,7 +13,7 @@ def make_match(blue_win=True):
     return {"info": {"participants": participants, "teams": teams}}
 
 
-def make_timeline(gold_blue=1000, gold_red=1000):
+def make_timeline(gold_blue=1000, gold_red=1000, events=None, event_frames=5):
     frames = [{"events": [], "participantFrames": {}} for _ in range(11)]
     frames[10]["participantFrames"] = {
         str(i): {
@@ -25,6 +25,9 @@ def make_timeline(gold_blue=1000, gold_red=1000):
         }
         for i in range(1, 11)
     }
+    if events is not None:
+        frames[event_frames]["events"] = events
+
     return {"info": {"frames": frames}}
 
 
@@ -39,3 +42,21 @@ def test_blue_win_label():
 def test_red_win_label():
     features = extract_features(make_match(blue_win=False), make_timeline(gold_blue=1500, gold_red=1000))
     assert features["blue_win"] == 0
+
+def test_kills_diff():
+    events = [
+        {"type": "CHAMPION_KILL", "timestamp": 300000, "killerId": 1},
+        {"type": "CHAMPION_KILL", "timestamp": 400000, "killerId": 2},
+    ]
+    features = extract_features(make_match(), make_timeline(events=events, event_frames=5))
+    assert features["kills_diff"] == 2
+
+def test_event_after_cutoff_ignored():
+    events = [
+            {"type": "CHAMPION_KILL", "timestamp": 700000, "killerId": 1},
+
+        ]
+    features = extract_features(make_match(), make_timeline(events=events, event_frames=10))
+    assert features["kills_diff"] == 0
+
+
